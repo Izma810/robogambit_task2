@@ -59,11 +59,16 @@ class RoboGambit_Perception:
         2. Format pixel point for cv2.perspectiveTransform().
         3. Return transformed world coordinates.
         """
+        if self.H_matrix is None:
+            return None, None
 
-        # Write your code here
+        pixel_point = np.array([[[pixel_x, pixel_y]]], dtype=np.float32)
+        world_point = cv2.perspectiveTransform(pixel_point, self.H_matrix)
 
-        return None, None
-
+        wx = world_point[0][0][0]
+        wy = world_point[0][0][1]
+        return wx, wy
+    
 
     # PARTICIPANTS MODIFY THIS FUNCTION
     def process_image(self, image):
@@ -87,7 +92,7 @@ class RoboGambit_Perception:
         # ids will return flattened list of ids of detected aruco markers
         # corners will be a list which represents shape of each marker like (1,4,2)
         # 1 for contour, 4 for corners of markers, 2 for x,y coords
-        corners, ids, _ = self.detector.detectMarkers(gray_image)
+        corners, ids, rej = self.detector.detectMarkers(gray_image)
         if ids is None:
             return 
         ids = ids.flatten()
@@ -109,20 +114,39 @@ class RoboGambit_Perception:
 
         # TODO: Build pixel and world matrices
 
-        # Use detected corner markers and
-        # known world coordinates
+        # for my understanding yet(yet) again lol
+        # basically after recieving corner_pixels, we define matrices
+        # we store center coords px, py and then append them
+        # we append world coords
+        if len(self.corner_pixels) == 4:
+            self.pixel_matrix = []
+            self.world_matrix = []
+            for marker_id, (wx, wy) in self.corner_world.items():
+                px, py = self.corner_pixels[marker_id]
+                self.pixel_matrix.append([px, py])
+                self.world_matrix.append([wx, wy])
+
+        pixel_pts = np.array(self.pixel_matrix, dtype=np.float32)
+        world_pts = np.array(self.world_matrix, dtype=np.float32)
 
         # TODO: Compute homography matrix
 
-        # Use:
-        # cv2.findHomography()
+        #for my understanding yet(yet(yet)) again lol
+        # basically H_matrix is transformation matrix that calculates geometric
+        # differences between pixels and world coords
+        self.H_matrix, _ = cv2.findHomography(pixel_pts, world_pts)
 
         # TODO: Convert piece markers to world coordinates
 
-        # For each marker with ID 1–10:
-        # 1. Compute center pixel
-        # 2. Convert to world using pixel_to_world()
-        # 3. Call place_piece_on_board()
+        # for my understanding yet(yet(yet(yet))) again lol
+        # this is simple, same process for board pieces.
+        for i, marker_id in enumerate(ids):
+            if 1<=marker_id<= 10:
+                cx = int(np.mean(corners[i][0][:, 0]))
+                cy = int(np.mean(corners[i][0][:, 1]))
+                wx, wy = self.pixel_to_world(cx, cy)
+                if wx is not None:
+                    self.place_piece_on_board(marker_id, wx, wy)
 
         # Visualization (Do not modify)
         res = cv2.resize(undistorted_image, (1152,648))
@@ -143,9 +167,13 @@ class RoboGambit_Perception:
         square size = 100mm
         """
 
-        # Write your code here
+        col = int(round(300-x_coord)/100)
+        row = int(round(300-y_coord)/100)
 
-        pass
+        print(f"Piece {piece_id} → row {row}, col {col}")
+
+        if 0<=row<6 and 0<=col<6:
+            self.board[row][col] = piece_id
 
 
     # DO NOT MODIFY THIS FUNCTION

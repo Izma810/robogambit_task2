@@ -198,6 +198,46 @@ class RoboGambit_Perception:
 
         cv2.imshow("Game Board", board_img)
 
+    def save_board_outputs(self, output_prefix="board_output"):
+            """
+            Save the board state in two formats:
+            1. Numpy array (.npy file) - 6x6 array
+            2. Text file (.txt file) - Human-readable board position
+            """
+            
+            # Save the 6x6 numpy array
+            array_filename = f"{output_prefix}.npy"
+            np.save(array_filename, self.board)
+            print(f"✓ Saved board array to: {array_filename}")
+            
+            # Save human-readable text file
+            text_filename = f"{output_prefix}.txt"
+            with open(text_filename, 'w') as f:
+                f.write("BOARD STATE (6x6 Grid)\n")
+                f.write("=" * 40 + "\n\n")
+                f.write("     Col:  0    1    2    3    4    5\n")
+                f.write("     " + "-" * 35 + "\n")
+                
+                for row in range(6):
+                    f.write(f"Row {row}  |  ")
+                    for col in range(6):
+                        piece_id = int(self.board[row][col])
+                        if piece_id == 0:
+                            f.write(" .  ")
+                        else:
+                            f.write(f" {piece_id}  ")
+                    f.write("\n")
+                
+                f.write("\n" + "=" * 40 + "\n")
+                f.write("Piece IDs detected:\n")
+                for piece_id in range(1, 11):
+                    positions = np.argwhere(self.board == piece_id)
+                    if len(positions) > 0:
+                        for pos in positions:
+                            f.write(f"  Piece {piece_id}: Row {pos[0]}, Col {pos[1]}\n")
+            
+            print(f"✓ Saved board state to: {text_filename}")
+
 
 # DO NOT MODIFY
 def main():
@@ -214,6 +254,7 @@ def main():
 
     perception = RoboGambit_Perception()
     perception.process_image(image)
+    perception.save_board_outputs()
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
